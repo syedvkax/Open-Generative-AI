@@ -27,7 +27,7 @@ export function formatErrorMessage(err, fallback = "Generation failed") {
 
   // Handle common HTTP error codes
   if (message.includes('402') || message.includes('INSUFFICIENT_CREDITS') || message.toLowerCase().includes('insufficient credits')) {
-    return "Insufficient credits. Please top up your wallet.";
+    return "Not enough credits for this. Buy more on the Pricing page or upgrade your plan.";
   }
   if (message.includes('401') || message.includes('403')) {
     return "Authentication failed. Please check your account session or API key.";

@@ -1,150 +1,45 @@
 import { NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/supabase/server';
+import { MUAPI_BASE, forwardToMuapi, handleSharedProxy, unauthorized } from '@/lib/gateway/muapi';
 
-const MUAPI_BASE = 'https://api.muapi.ai';
+// /api/app/* → MuAPI /app/*.
+// The upload-URL call is needed by every studio, so it is always on (for
+// signed-in users). Everything else under /app (app interest lists, etc.)
+// goes through the shared-studio switch.
+export const dynamic = 'force-dynamic';
 
-function getApiKey(request) {
-    const authHeader = request.headers.get('Authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-        const token = authHeader.substring(7).trim();
-        if (token) return token;
+const UPLOAD_PATHS = new Set(['get_file_upload_url', 'get_upload_file']);
+
+async function handle(request, { params }) {
+  const { path = [] } = await params;
+  const joined = path.join('/');
+
+  if (!(request.method === 'GET' && UPLOAD_PATHS.has(joined))) {
+    return handleSharedProxy(request, 'app', path);
+  }
+
+  const user = await getCurrentUser();
+  if (!user) return unauthorized();
+
+  const { search } = new URL(request.url);
+  try {
+    const response = await forwardToMuapi(`${MUAPI_BASE}/app/get_file_upload_url${search}`, {
+      method: 'GET',
+      headers: request.headers,
+    });
+    const data = await response.json();
+
+    // Send the browser's upload through our checked binary proxy instead of
+    // straight to S3 (keeps the original target in a form field).
+    if (data?.url) {
+      const originalS3Url = data.url;
+      data.url = '/api/upload-binary';
+      data.fields = { ...data.fields, 'x-proxy-target-url': originalS3Url };
     }
-    const headerKey = request.headers.get('x-api-key');
-    return (headerKey && headerKey.trim()) || null;
+    return NextResponse.json(data, { status: response.status });
+  } catch (error) {
+    return NextResponse.json({ error: 'Could not prepare the upload.' }, { status: 502 });
+  }
 }
 
-function cleanHeaders(request) {
-    const headers = new Headers(request.headers);
-    headers.delete('host');
-    headers.delete('connection');
-    headers.delete('cookie'); // CRITICAL: Stop forwarding browser cookies to MuAPI to avoid auth conflicts
-    headers.delete('authorization');
-    return headers;
-}
-
-export async function GET(request, { params }) {
-    const slug = await params;
-    const pathSegments = slug.path || [];
-    const path = pathSegments.join('/');
-    
-    // Handle alias: get_upload_file -> get_file_upload_url
-    const effectivePath = path === 'get_upload_file' ? 'get_file_upload_url' : path;
-    
-    const apiKey = getApiKey(request);
-    if (effectivePath === 'get_file_upload_url' && !apiKey) {
-        return NextResponse.json({ error: 'Unauthorized: Missing API key' }, { status: 401 });
-    }
-
-    const { search } = new URL(request.url);
-    const targetUrl = `${MUAPI_BASE}/app/${effectivePath}${search}`;
-
-    const headers = cleanHeaders(request);
-
-    if (apiKey) headers.set('x-api-key', apiKey);
-
-    try {
-        const response = await fetch(targetUrl, {
-            headers,
-            method: 'GET',
-        });
-
-        const data = await response.json();
-
-        // SPECIAL CASE: Intercept upload URL and redirect to local binary proxy
-        if (effectivePath === 'get_file_upload_url' && data.url) {
-            const originalS3Url = data.url;
-            // We pass the real S3 URL as a header to our proxy
-            data.url = `/api/upload-binary`;
-            
-            // Store target in a temporary way? 
-            // Better: Return the target URL as an extra field that our proxy will look for
-            data.fields = {
-                ...data.fields,
-                'x-proxy-target-url': originalS3Url
-            };
-        }
-
-        return NextResponse.json(data, { status: response.status });
-    } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-}
-
-export async function POST(request, { params }) {
-    const slug = await params;
-    const pathSegments = slug.path || [];
-    const path = pathSegments.join('/');
-    
-    const { search } = new URL(request.url);
-    const targetUrl = `${MUAPI_BASE}/app/${path}${search}`;
-
-    const headers = cleanHeaders(request);
-
-    const apiKey = getApiKey(request);
-    if (apiKey) headers.set('x-api-key', apiKey);
-
-    try {
-        const body = await request.arrayBuffer();
-        const response = await fetch(targetUrl, {
-            method: 'POST',
-            headers,
-            body
-        });
-
-        const data = await response.json();
-        return NextResponse.json(data, { status: response.status });
-    } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-}
-
-export async function DELETE(request, { params }) {
-    const slug = await params;
-    const pathSegments = slug.path || [];
-    const path = pathSegments.join('/');
-    
-    const { search } = new URL(request.url);
-    const targetUrl = `${MUAPI_BASE}/app/${path}${search}`;
-
-    const headers = cleanHeaders(request);
-
-    const apiKey = getApiKey(request);
-    if (apiKey) headers.set('x-api-key', apiKey);
-
-    try {
-        const response = await fetch(targetUrl, {
-            method: 'DELETE',
-            headers
-        });
-        const data = await response.json();
-        return NextResponse.json(data, { status: response.status });
-    } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-}
-
-export async function PUT(request, { params }) {
-    const slug = await params;
-    const pathSegments = slug.path || [];
-    const path = pathSegments.join('/');
-    
-    const { search } = new URL(request.url);
-    const targetUrl = `${MUAPI_BASE}/app/${path}${search}`;
-
-    const headers = cleanHeaders(request);
-
-    const apiKey = getApiKey(request);
-    if (apiKey) headers.set('x-api-key', apiKey);
-
-    try {
-        const body = await request.arrayBuffer();
-        const response = await fetch(targetUrl, {
-            method: 'PUT',
-            headers,
-            body
-        });
-        const data = await response.json();
-        return NextResponse.json(data, { status: response.status });
-    } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-}
+export { handle as GET, handle as POST, handle as PUT, handle as DELETE };

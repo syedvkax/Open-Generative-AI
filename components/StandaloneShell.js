@@ -3,14 +3,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { ImageStudio, VideoStudio, ClippingStudio, MotionControlStudio, VibeMotionStudio, LipSyncStudio, RecastStudio, CinemaStudio, AudioStudio, MarketingStudio, WorkflowStudio, AgentStudio, AppsStudio, AiInfluencerStudio, LayersStudio, getUserBalance } from 'studio';
+import { ImageStudio, VideoStudio, ClippingStudio, MotionControlStudio, VibeMotionStudio, LipSyncStudio, RecastStudio, CinemaStudio, AudioStudio, MarketingStudio, WorkflowStudio, AgentStudio, AppsStudio, AiInfluencerStudio, LayersStudio } from 'studio';
 
 const DesignAgentStudio = dynamic(() => import('studio').then(mod => mod.DesignAgentStudio), {
   ssr: false,
   loading: () => <div className="h-full w-full bg-black flex items-center justify-center text-white/20">Loading Design Studio...</div>
 });
 import axios from 'axios';
-import ApiKeyModal from './ApiKeyModal';
 import ThemeToggle from './ThemeToggle';
 import { getCommonCopy, getLocaleConfig, localizeStudioPath } from '@/lib/locales';
 
@@ -208,7 +207,15 @@ const TABS = [
   }
 ];
 
-const NAVIGATION_CATEGORIES = [
+// Workflows, Agents, Design Agent and Explore Apps run inside the MuAPI
+// account that every user shares, so they stay hidden until per-user
+// separation is built. NEXT_PUBLIC_ENABLE_SHARED_STUDIOS=true shows them
+// (pair it with ENABLE_SHARED_STUDIOS=true on the server) for testing only.
+const SHARED_STUDIOS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_SHARED_STUDIOS === 'true';
+const SHARED_STUDIO_TAB_IDS = new Set(['workflows', 'agents', 'design-agent', 'apps']);
+const isTabAvailable = (tabId) => SHARED_STUDIOS_ENABLED || !SHARED_STUDIO_TAB_IDS.has(tabId);
+
+const ALL_NAVIGATION_CATEGORIES = [
   {
     id: 'images',
     label: 'Images',
@@ -261,13 +268,16 @@ const NAVIGATION_CATEGORIES = [
   }
 ];
 
-const EXPLORE_APPS_TAB = TABS.find((tab) => tab.id === 'apps');
+const NAVIGATION_CATEGORIES = ALL_NAVIGATION_CATEGORIES
+  .map((category) => ({ ...category, tabIds: category.tabIds.filter(isTabAvailable) }))
+  .filter((category) => category.tabIds.length > 0);
+
+const EXPLORE_APPS_TAB = isTabAvailable('apps') ? TABS.find((tab) => tab.id === 'apps') : null;
 
 const getNavigationCategory = (tabId) => (
   NAVIGATION_CATEGORIES.find((category) => category.tabIds.includes(tabId))
 );
 
-const STORAGE_KEY = 'muapi_key';
 const NOTIFICATIONS_STORAGE_KEY = 'open_gen_notifications_v1';
 const MAX_VISIBLE_NOTIFICATIONS = 3;
 
@@ -333,26 +343,28 @@ export default function StandaloneShell({ locale = 'en' }) {
 
   // Initialize activeTab from URL slug/params or default to 'image'
   const getInitialTab = () => {
-    if (idFromParams || slug.includes('workflow')) return 'workflows';
-    if (slug.includes('agents')) return 'agents';
-    if (slug.includes('design-agent')) return 'design-agent';
-    if (slug.includes('apps')) return 'apps';
+    const pick = (tabId) => (isTabAvailable(tabId) ? tabId : 'image');
+    if (idFromParams || slug.includes('workflow')) return pick('workflows');
+    if (slug.includes('agents')) return pick('agents');
+    if (slug.includes('design-agent')) return pick('design-agent');
+    if (slug.includes('apps')) return pick('apps');
     const firstSegment = slug[0];
-    if (firstSegment && TABS.find(t => t.id === firstSegment)) return firstSegment;
+    if (firstSegment && TABS.find(t => t.id === firstSegment)) return pick(firstSegment);
     return 'image';
   };
   
+  // The studios expect an `apiKey` prop. The real MuAPI key now lives only on
+  // the server; this per-user token just scopes each user's local history.
+  // The server ignores it and checks the sign-in cookie instead.
   const [apiKey, setApiKey] = useState(null);
+  const [account, setAccount] = useState(null);
   const [activeTab, setActiveTab] = useState(getInitialTab());
 
   const [balance, setBalance] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const [hasMounted, setHasMounted] = useState(false);
-  const [showVadooBanner, setShowVadooBanner] = useState(() => {
-    if (typeof window !== 'undefined') return localStorage.getItem('vadoo_banner_dismissed') !== '1';
-    return true;
-  });
+  const [showVadooBanner, setShowVadooBanner] = useState(false);
 
   // Sidebar Collapsed & Mobile Drawer State
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
@@ -448,12 +460,22 @@ export default function StandaloneShell({ locale = 'en' }) {
     return () => window.clearTimeout(timer);
   }, [notifications]);
 
-  const fetchBalance = useCallback(async (key) => {
+  // Signed-in user + credit balance from our own server.
+  const fetchBalance = useCallback(async () => {
     try {
-      const data = await getUserBalance(key);
-      setBalance(data.balance);
+      const response = await fetch('/api/me', { cache: 'no-store' });
+      if (response.status === 401) {
+        window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+        return null;
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      setAccount(data);
+      setBalance(data.credits);
+      return data;
     } catch (err) {
       console.error('Balance fetch failed:', err);
+      return null;
     }
   }, []);
 
@@ -473,7 +495,7 @@ export default function StandaloneShell({ locale = 'en' }) {
       ? errorOrMessage
       : (errorOrMessage?.message || errorOrMessage?.error || String(errorOrMessage || 'Generation failed'));
     pushNotification({ type: 'error', tabId, label: tab?.label || tabId, message });
-    if (apiKey) void fetchBalance(apiKey);
+    if (apiKey) void fetchBalance();
   }, [apiKey, fetchBalance, pushNotification]);
 
   const makeGenerationStartCallback = useCallback((tabId) => () => {
@@ -577,59 +599,24 @@ export default function StandaloneShell({ locale = 'en' }) {
 
   useEffect(() => {
     setHasMounted(true);
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      setApiKey(stored);
-      fetchBalance(stored);
-      // Sync cookie immediately on mount to establish identity for background requests
-      document.cookie = `muapi_key=${stored}; path=/; max-age=31536000; SameSite=Lax`;
+    // Old builds stored a personal MuAPI key in the browser; remove it.
+    try {
+      localStorage.removeItem('muapi_key');
+      document.cookie = "muapi_key=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    } catch {
+      // Storage unavailable — nothing to clean up.
     }
-  }, [fetchBalance]);
-
-  const handleKeySave = useCallback((key) => {
-    localStorage.setItem(STORAGE_KEY, key);
-    setApiKey(key);
-    fetchBalance(key);
-    document.cookie = `muapi_key=${key}; path=/; max-age=31536000; SameSite=Lax`;
-  }, [fetchBalance]);
-
-  const handleKeyChange = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setApiKey(null);
-    setBalance(null);
-    document.cookie = "muapi_key=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-  }, []);
-
-  // Inject API key into all outgoing Axios requests (prop-based approach)
-  // We use an interceptor to be selective and NOT send the key to external domains like S3
-  useEffect(() => {
-    // Safety: Clear any global defaults that might have been set previously
     delete axios.defaults.headers.common['x-api-key'];
 
-    if (!apiKey) return;
-
-    const interceptorId = axios.interceptors.request.use((config) => {
-      // Check if URL is local/proxied
-      const url = config.url || '';
-      const isRelative = url.startsWith('/') || (!url.startsWith('http') && !url.startsWith('//'));
-      const isInternalProxy = url.includes('/api/app') || url.includes('/api/workflow') || url.includes('/api/agents') || url.includes('/api/api') || url.includes('/api/v1');
-
-      if (isRelative || isInternalProxy) {
-        config.headers['x-api-key'] = apiKey;
-      }
-      
-      return config;
+    fetchBalance().then((data) => {
+      if (data?.id) setApiKey(`user:${data.id}`);
     });
+  }, [fetchBalance]);
 
-    return () => {
-      axios.interceptors.request.eject(interceptorId);
-    };
-  }, [apiKey]);
-
-  // Poll for balance every 30 seconds if key is present
+  // Refresh the credit balance every 30 seconds.
   useEffect(() => {
     if (!apiKey) return;
-    const interval = setInterval(() => fetchBalance(apiKey), 30000);
+    const interval = setInterval(() => fetchBalance(), 30000);
     return () => clearInterval(interval);
   }, [apiKey, fetchBalance]);
 
@@ -678,7 +665,12 @@ export default function StandaloneShell({ locale = 'en' }) {
   );
 
   if (!apiKey) {
-    return <ApiKeyModal onSave={handleKeySave} locale={locale} />;
+    // Waiting for the account check (or redirecting to sign-in).
+    return (
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center">
+        <div className="animate-spin text-[#22d3ee] text-3xl">◌</div>
+      </div>
+    );
   }
 
   return (
@@ -799,12 +791,16 @@ export default function StandaloneShell({ locale = 'en' }) {
           {/* Right: Actions */}
           <div className="flex-shrink-0 flex items-center gap-3">
             <ThemeToggle />
-            <div className="flex items-center gap-2.5 bg-white/5 px-3 py-1.5 rounded-full border border-white/5 transition-colors">
+            <a
+              href="/pricing"
+              title="Buy more credits"
+              className="flex items-center gap-2.5 bg-white/5 px-3 py-1.5 rounded-full border border-white/5 hover:border-white/20 transition-colors"
+            >
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
               <span className="text-xs font-bold text-white/90">
-                ${balance !== null ? `${balance}` : '---'}
+                {balance !== null ? `${Number(balance).toLocaleString()} credits` : '---'}
               </span>
-            </div>
+            </a>
 
             <button
               onClick={() => setShowSettings(true)}
@@ -1186,22 +1182,29 @@ export default function StandaloneShell({ locale = 'en' }) {
 
             <div className="space-y-4 mb-8">
               <div className="bg-white/5 border border-white/[0.03] rounded-md p-4">
-                <label className="block text-xs font-bold text-white/30 mb-2">
-                   {copy.settingsModal.activeApiKey}
-                </label>
-                <div className="text-[13px] font-mono text-white/80">
-                  {apiKey.slice(0, 8)}••••••••••••••••
+                <label className="block text-xs font-bold text-white/30 mb-2">Signed in as</label>
+                <div className="text-[13px] text-white/80 break-all">{account?.email || '—'}</div>
+                <div className="mt-3 text-xs text-white/50">
+                  Plan: <span className="text-white/80 capitalize">{account?.plan || 'free'}</span>
+                  {' · '}
+                  {balance !== null ? `${Number(balance).toLocaleString()} credits` : '—'}
                 </div>
+              </div>
+              <div className="flex gap-3 text-xs">
+                <a href="/account" className="text-[#22d3ee] hover:underline">My account</a>
+                <a href="/pricing" className="text-[#22d3ee] hover:underline">Buy credits</a>
               </div>
             </div>
 
             <div className="flex gap-3">
-              <button
-                onClick={handleKeyChange}
-                className="flex-1 h-10 rounded-md bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-all"
-              >
-                {copy.settingsModal.changeKey}
-              </button>
+              <form action="/auth/signout" method="post" className="flex-1">
+                <button
+                  type="submit"
+                  className="w-full h-10 rounded-md bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-all"
+                >
+                  Sign out
+                </button>
+              </form>
               <button
                 onClick={() => setShowSettings(false)}
                 className="flex-1 h-10 rounded-md bg-white/5 text-white/80 hover:bg-white/10 text-xs font-semibold transition-all border border-white/5"

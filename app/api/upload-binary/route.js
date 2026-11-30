@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
-import { validateUploadProxyTarget, getApiKeyFromRequest, isBlockedFileType } from '../../../src/lib/uploadProxyTarget';
+import { validateUploadProxyTarget, isBlockedFileType } from '../../../src/lib/uploadProxyTarget';
+import { getCurrentUser } from '@/lib/supabase/server';
 
 export async function POST(request) {
     try {
-        const apiKey = getApiKeyFromRequest(request);
-        if (!apiKey) {
-            return NextResponse.json({ error: 'Unauthorized: Missing API key' }, { status: 401 });
+        // Only signed-in users may upload through this proxy.
+        const user = await getCurrentUser();
+        if (!user) {
+            return NextResponse.json({ error: 'Please sign in to continue.', code: 'auth_required' }, { status: 401 });
         }
 
         const formData = await request.formData();
