@@ -95,10 +95,18 @@ Open http://localhost:3000 → you're sent to `/login` → sign in → studio sh
 - Free sign-up credits: the `30` in the SQL trigger (`handle_new_user`).
 - Markup on model cost: `CREDITS_PER_USD` (default 100 = 1 credit per cent).
 
+## Safety and admin
+
+- Relaxed-moderation ("spicy") models are removed from the catalog and refused
+  by the server. Prompts are checked by built-in rules before any credits are
+  held; set `OPENAI_API_KEY` to add OpenAI's free moderation check.
+- `/admin` shows users, subscribers, generations and model cost, and lets you
+  give or take credits. Only emails in `ADMIN_EMAILS` can open it.
+- `/terms` and `/privacy` are drafts: fill in the company name and contact
+  email and have a lawyer review them.
+
 ## Known follow-ups
 
-- Cost estimates shown inside some video tools still display MuAPI's dollar
-  price; convert them to credits.
 - Per-user separation for Workflows/Agents so they can be switched on.
 - Copy generated media to our own storage (R2) — results still live on MuAPI's CDN.
 - Arabic/other-language strings for the new pages (English only for now).

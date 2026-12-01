@@ -9,6 +9,8 @@ import {
   resultState,
   withCustomerCost,
   holdCreditsFor,
+  isCostEstimatePath,
+  estimateInCredits,
 } from '../lib/billing/requestRules.js';
 
 test('credits: 1 credit per cent of model cost, rounded up, at least 1', () => {
@@ -83,4 +85,11 @@ test('plans and packs are wired to Stripe price env vars', () => {
   assert.equal(getTopup('topup_1000')?.credits, 1000);
   assert.equal(new Set(PLANS.map((p) => p.stripePriceEnv)).size, PLANS.length);
   assert.equal(new Set(TOPUPS.map((p) => p.stripePriceEnv)).size, TOPUPS.length);
+});
+
+test('price estimates are shown in credits', () => {
+  assert.equal(isCostEstimatePath('models/seedance-2/estimate-cost'), true);
+  assert.equal(isCostEstimatePath('app/calculate_dynamic_cost'), true);
+  assert.equal(isCostEstimatePath('nano-banana'), false);
+  assert.deepEqual(estimateInCredits({ cost: 0.72, currency: 'USD' }), { cost: 72, credits: 72, currency: 'CRD' });
 });

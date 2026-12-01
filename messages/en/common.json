@@ -24,7 +24,7 @@
     "agents-automation": "Agents & Automation"
   },
   "shell": {
-    "brand": "OpenGenerativeAI",
+    "brand": "ThirdIdea",
     "studioFallback": "Studio",
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
@@ -39,7 +39,7 @@
   },
   "settingsModal": {
     "title": "Settings",
-    "subtitle": "Manage your AI studio preferences and authentication.",
+    "subtitle": "Your account, plan and credits.",
     "activeApiKey": "Active API Key",
     "changeKey": "Change Key",
     "close": "Close"
@@ -55,7 +55,7 @@
     "ariaLabel": "Generation activity and notifications"
   },
   "apiKeyModal": {
-    "title": "Open Generative AI",
+    "title": "ThirdIdea",
     "subtitlePrefix": "Enter your",
     "subtitleSuffix": "API key to start creating",
     "close": "Close",

@@ -4,7 +4,7 @@ import { getLocaleFromPathname } from './lib/locales';
 
 // Pages that need a signed-in user. API routes check the session themselves
 // and answer 401, so they are not redirected here.
-const PROTECTED_PREFIXES = ['/studio', '/zh/studio', '/account', '/agents', '/workflow', '/assistant', '/zh/assistant'];
+const PROTECTED_PREFIXES = ['/studio', '/zh/studio', '/account', '/admin', '/agents', '/workflow', '/assistant', '/zh/assistant'];
 
 function isProtectedPage(pathname) {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

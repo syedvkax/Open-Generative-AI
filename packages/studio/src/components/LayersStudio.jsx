@@ -4006,7 +4006,7 @@ export default function LayersStudio({
                     <span>
                       {copy.footer.upscaleCost.replace(
                         '{cost}',
-                        upscaleModel === "seedvr2-image-upscale" ? "0.02" : "1.0",
+                        "", // price shown in credits on the result; MuAPI dollar prices are not shown
                       )}
                     </span>
                   </>

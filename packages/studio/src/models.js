@@ -83,7 +83,7 @@ const GROK_IMAGE_INPUT = Object.freeze({
 });
 const GROK_STYLE_INPUT = Object.freeze({
   type: "string", title: "Style", name: "mode", configurable: true,
-  enum: Object.freeze(["normal", "fun", "spicy"]), default: "normal",
+  enum: Object.freeze(["normal", "fun"]), default: "normal", // "spicy" removed: relaxed moderation is not offered
 });
 const MINIMAX_H3_OPEN_SEED_INPUT = Object.freeze({
   type: "integer",
@@ -42302,3 +42302,14 @@ export const audioModels = [
 ];
 
 export const getAudioModelById = (id) => audioModels.find(m => m.id === id);
+
+// ThirdIdea: relaxed-moderation ("spicy") models are not offered to customers.
+// They are removed from every catalog here, and the server gateway refuses
+// them too (lib/moderation.js), so they can't be called directly either.
+const isRelaxedModel = (model) => /spicy/i.test(`${model?.id || ''} ${model?.endpoint || ''} ${model?.name || ''}`);
+[t2iModels, t2vModels, i2iModels, i2vModels, v2vModels, lipsyncModels, recastModels, motionControlModels, audioModels]
+  .forEach((list) => {
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      if (isRelaxedModel(list[i])) list.splice(i, 1);
+    }
+  });
