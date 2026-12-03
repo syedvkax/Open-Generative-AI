@@ -1,125 +1,199 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/supabase/server';
-import { PLANS } from '@/lib/billing/plans';
+import s from '@/components/site/site.module.css';
+import SiteShell from '@/components/site/SiteShell';
+import HeroNetwork from '@/components/site/HeroNetwork';
+import ModelCard from '@/components/site/ModelCard';
+import ModelArt from '@/components/site/ModelArt';
+import PricingPlans from '@/components/site/PricingPlans';
+import Icon from '@/components/site/Icons';
+import { getCatalog, getFeaturedModels, CATEGORIES, HERO_NAMES } from '@/lib/catalog';
+import { LANGS } from '@/lib/i18n/site';
 
 export const dynamic = 'force-dynamic';
 
+const STUDIOS = [
+  { id: 'image', key: 'st.image', icon: 'image', art: 'text-to-image', cats: ['text-to-image', 'image-editing'] },
+  { id: 'video', key: 'st.video', icon: 'video', art: 'text-to-video', cats: ['text-to-video', 'image-to-video', 'video-to-video'] },
+  { id: 'audio', key: 'st.audio', icon: 'audio', art: 'audio', cats: ['audio'] },
+  { id: 'lipsync', key: 'st.lipsync', icon: 'lips', art: 'lip-sync', cats: ['lip-sync'] },
+  { id: 'cinema', key: 'st.cinema', icon: 'film', art: 'image-to-video', cats: [] },
+  { id: 'marketing', key: 'st.marketing', icon: 'megaphone', art: 'text-to-image', cats: [] },
+  { id: 'clipping', key: 'st.clipping', icon: 'scissors', art: 'video-to-video', cats: [] },
+  { id: 'layers', key: 'st.layers', icon: 'layers', art: 'image-editing', cats: [] },
+];
+
 const AUDIENCES = [
-  {
-    title: 'Online stores',
-    text: 'Turn a product photo into ad images, UGC-style videos and talking-presenter ads, sized for every platform.',
-  },
-  {
-    title: 'Social media creators',
-    text: 'Reels, shorts, carousels and captions from one idea. Keep a steady posting rhythm without a production team.',
-  },
-  {
-    title: 'YouTube creators',
-    text: 'Scripts, voiceovers, AI video scenes, thumbnails, and long videos cut into shorts with AI Clipping.',
-  },
-  {
-    title: 'Agencies and teams',
-    text: 'One account for many brands, with every major model in one place and one credit balance.',
-  },
+  { key: 'shop', icon: 'shop' },
+  { key: 'creator', icon: 'phone' },
+  { key: 'youtube', icon: 'play' },
+  { key: 'agency', icon: 'briefcase' },
 ];
 
-const FEATURES = [
-  { title: '600+ AI models', text: 'Flux, Nano Banana, GPT Image, Midjourney, Kling, Veo, Sora, Seedance, Hailuo and more. Pick your favourite for each job.' },
-  { title: 'Every studio in one place', text: 'Image, video, audio, lip sync, cinema, marketing ads, AI clipping, motion control and a layers editor.' },
-  { title: 'Fair credit pricing', text: 'Cheaper models use fewer credits. Failed generations are refunded automatically.' },
-  { title: 'Auto-publish', text: 'Connect Instagram, TikTok, YouTube and more, then schedule or post straight from ThirdIdea.', soon: true },
-  { title: 'Autopilot agent', text: 'Give it a topic and a schedule. It plans, creates and posts for you, and learns what works.', soon: true },
-  { title: 'Six languages', text: 'English, Arabic, Spanish, French, Russian and Chinese.', soon: true },
-];
+function roundedTotal(n) {
+  return n >= 100 ? `${Math.floor(n / 50) * 50}+` : String(n);
+}
 
-export default async function HomePage() {
-  const user = await getCurrentUser();
-  const primaryHref = user ? '/studio' : '/login';
-  const primaryLabel = user ? 'Open the studio' : 'Start free — 30 credits';
-  const lowestPrice = Math.min(...PLANS.map((p) => p.priceUsd));
+export default function HomePage() {
+  const catalog = getCatalog();
+  const featured = getFeaturedModels(12);
+  const labs = catalog.providers.filter((p) => p !== 'ThirdIdea');
+  const catLabel = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.key]));
 
   return (
-    <main className="min-h-screen bg-[#050505] text-white">
-      <header className="max-w-6xl mx-auto flex items-center justify-between px-6 py-5">
-        <span className="text-lg font-bold tracking-tight">ThirdIdea</span>
-        <nav className="flex items-center gap-6 text-sm text-white/70">
-          <Link href="/pricing" className="hover:text-white">Pricing</Link>
-          {user ? (
-            <Link href="/account" className="hover:text-white">My account</Link>
-          ) : (
-            <Link href="/login" className="hover:text-white">Sign in</Link>
-          )}
-          <Link href={primaryHref} className="rounded-md bg-[#22d3ee] px-4 py-2 font-semibold text-black hover:bg-[#22d3ee]/90">
-            {user ? 'Studio' : 'Get started'}
-          </Link>
-        </nav>
-      </header>
+    <SiteShell path="/">
+      {({ t, lang }) => (
+        <>
+          <HeroNetwork t={t} imageNames={HERO_NAMES.image} videoNames={HERO_NAMES.video} />
 
-      <section className="max-w-4xl mx-auto px-6 pt-20 pb-24 text-center">
-        <p className="mb-4 text-sm font-semibold text-[#22d3ee]">AI content studio for creators and brands</p>
-        <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-tight">
-          Give us a topic.<br />Get finished content.
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-white/60">
-          Create images, videos, voiceovers and ads with the world's best AI models — all in one place,
-          paid with one simple credit balance.
-        </p>
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link href={primaryHref} className="rounded-md bg-[#22d3ee] px-6 py-3 font-semibold text-black hover:bg-[#22d3ee]/90">
-            {primaryLabel}
-          </Link>
-          <Link href="/pricing" className="rounded-md border border-white/15 px-6 py-3 font-semibold hover:bg-white/5">
-            See plans from ${lowestPrice}/month
-          </Link>
-        </div>
-        <p className="mt-4 text-xs text-white/40">No card needed to start.</p>
-      </section>
-
-      <section className="max-w-6xl mx-auto px-6 pb-24">
-        <h2 className="text-2xl font-bold mb-8 text-center">Built for</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {AUDIENCES.map((item) => (
-            <div key={item.title} className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
-              <h3 className="font-bold mb-2">{item.title}</h3>
-              <p className="text-sm text-white/60">{item.text}</p>
+          <section className={s.labs}>
+            <p className={s.labsTitle}>{t('labs.title')}</p>
+            <div className={s.labsViewport}>
+              <div className={s.labsTrack}>
+                {[...labs, ...labs].map((name, i) => (
+                  <span key={`${name}-${i}`} className={s.labName} aria-hidden={i >= labs.length || undefined}>{name}</span>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
 
-      <section className="max-w-6xl mx-auto px-6 pb-24">
-        <h2 className="text-2xl font-bold mb-8 text-center">Everything in one platform</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((item) => (
-            <div key={item.title} className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
-              <h3 className="font-bold mb-2 flex items-center gap-2">
-                {item.title}
-                {item.soon && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/60">Coming soon</span>}
-              </h3>
-              <p className="text-sm text-white/60">{item.text}</p>
+          <section className={s.sectionTight}>
+            <div className={s.wrap}>
+              <div className={s.stats}>
+                <div className={s.stat}><div className={s.statNum}>{roundedTotal(catalog.total)}</div><div className={s.statLabel}>{t('stats.models')}</div></div>
+                <div className={s.stat}><div className={s.statNum}>{STUDIOS.length}</div><div className={s.statLabel}>{t('stats.studios')}</div></div>
+                <div className={s.stat}><div className={s.statNum}>{LANGS.length}</div><div className={s.statLabel}>{t('stats.languages')}</div></div>
+                <div className={s.stat}><div className={s.statNum}>100%</div><div className={s.statLabel}>{t('stats.refund')}</div></div>
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
 
-      <section className="max-w-3xl mx-auto px-6 pb-24 text-center">
-        <h2 className="text-3xl font-bold">Start creating today</h2>
-        <p className="mt-3 text-white/60">Every new account gets 30 free credits — enough for several images.</p>
-        <Link href={primaryHref} className="mt-8 inline-block rounded-md bg-[#22d3ee] px-6 py-3 font-semibold text-black hover:bg-[#22d3ee]/90">
-          {primaryLabel}
-        </Link>
-      </section>
+          <section className={s.section} id="models">
+            <div className={s.wrap}>
+              <div className={s.sectionHead}>
+                <h2 className={s.h2}>{t('explore.title')}</h2>
+                <p className={s.lead}>{t('explore.sub')}</p>
+              </div>
+              <div className={s.catRow}>
+                <Link href="/explore" className={`${s.catChip} ${s.catChipActive}`}>
+                  {t('explore.all')}<span className={s.catCount}>{catalog.total}</span>
+                </Link>
+                {CATEGORIES.map((c) => (
+                  <Link key={c.id} href={`/explore?cat=${c.id}`} className={s.catChip}>
+                    {t(c.key)}<span className={s.catCount}>{catalog.counts[c.id]}</span>
+                  </Link>
+                ))}
+              </div>
+              <div className={s.modelGrid}>
+                {featured.map((m) => (
+                  <ModelCard key={`${m.category}-${m.id}`} model={m} categoryLabel={t(catLabel[m.category])} openLabel={t('explore.try')} />
+                ))}
+              </div>
+              <div className={s.centerRow}>
+                <Link href="/explore" className={`${s.btn} ${s.btnGhost} ${s.btnLg}`}>{t('explore.viewAll')}</Link>
+              </div>
+            </div>
+          </section>
 
-      <footer className="border-t border-white/10">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-8 text-sm text-white/40">
-          <span>© {new Date().getFullYear()} ThirdIdea</span>
-          <nav className="flex gap-6">
-            <Link href="/pricing" className="hover:text-white">Pricing</Link>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
-            <Link href="/privacy" className="hover:text-white">Privacy</Link>
-          </nav>
-        </div>
-      </footer>
-    </main>
+          <div className={s.divider} />
+
+          <section className={s.section} id="studios">
+            <div className={s.wrap}>
+              <div className={s.sectionHead}>
+                <h2 className={s.h2}>{t('studios.title')}</h2>
+                <p className={s.lead}>{t('studios.sub')}</p>
+              </div>
+              <div className={s.studioGrid}>
+                {STUDIOS.map((st) => {
+                  const count = st.cats.reduce((sum, c) => sum + (catalog.counts[c] || 0), 0);
+                  return (
+                    <Link key={st.id} href={`/studio/${st.id}`} className={s.studioCard}>
+                      <div className={s.studioArt}><ModelArt name={`studio-${st.id}`} category={st.art} seedExtra="studio" /></div>
+                      <span className={s.studioIcon}><Icon name={st.icon} size={20} /></span>
+                      <span className={s.studioName}>{t(st.key)}</span>
+                      {count > 0 && <span className={s.studioMeta}>{count} {t('stats.models')}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className={s.section}>
+            <div className={s.wrap}>
+              <div className={`${s.sectionHead} ${s.sectionHeadCenter}`}>
+                <h2 className={s.h2}>{t('aud.title')}</h2>
+              </div>
+              <div className={s.audGrid}>
+                {AUDIENCES.map((a) => (
+                  <div key={a.key} className={s.audCard}>
+                    <span className={s.audIcon}><Icon name={a.icon} size={26} /></span>
+                    <div>
+                      <h3 className={s.audTitle}>{t(`aud.${a.key}.t`)}</h3>
+                      <p className={s.audText}>{t(`aud.${a.key}.d`)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className={s.section}>
+            <div className={s.wrap}>
+              <div className={s.sectionHead}>
+                <h2 className={s.h2}>{t('steps.title')}</h2>
+              </div>
+              <ol className={s.steps} style={{ listStyle: 'none', padding: 0 }}>
+                {[1, 2, 3].map((n) => (
+                  <li key={n} className={s.step}>
+                    <span className={s.stepNum}>{n}</span>
+                    <h3 className={s.stepTitle}>{t(`s${n}.t`)}</h3>
+                    <p className={s.stepText}>{t(`s${n}.d`)}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          <section className={s.section} id="pricing">
+            <div className={s.wrap}>
+              <div className={`${s.sectionHead} ${s.sectionHeadCenter}`}>
+                <h2 className={s.h2}>{t('pricing.title')}</h2>
+                <p className={s.lead}>{t('pricing.sub')}</p>
+              </div>
+              <PricingPlans t={t} lang={lang} />
+              <div className={s.centerRow}>
+                <Link href="/pricing" className={`${s.btn} ${s.btnGhost}`}>{t('pricing.compare')}</Link>
+              </div>
+            </div>
+          </section>
+
+          <section className={s.section}>
+            <div className={s.wrap}>
+              <div className={`${s.sectionHead} ${s.sectionHeadCenter}`}>
+                <h2 className={s.h2}>{t('faq.title')}</h2>
+              </div>
+              <div className={s.faq}>
+                {[1, 2, 3, 4].map((n) => (
+                  <details key={n} className={s.faqItem}>
+                    <summary>{t(`faq.q${n}`)}</summary>
+                    <p>{t(`faq.a${n}`)}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className={s.sectionTight}>
+            <div className={s.wrap}>
+              <div className={s.cta}>
+                <h2 className={s.ctaTitle}>{t('cta.title')}</h2>
+                <p className={s.lead} style={{ marginBottom: 26 }}>{t('cta.sub')}</p>
+                <Link href="/login" className={`${s.btn} ${s.btnPrimary} ${s.btnLg}`}>{t('hero.cta')}</Link>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+    </SiteShell>
   );
 }

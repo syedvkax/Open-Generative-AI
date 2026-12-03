@@ -1,0 +1,69 @@
+import Link from 'next/link';
+import s from './site.module.css';
+import { LogoMark } from './Icons';
+import { LANGS } from '@/lib/i18n/site';
+
+const POPULAR = ['Nano Banana', 'Veo 3', 'Kling', 'Seedance', 'Midjourney', 'Sora 2', 'FLUX'];
+
+export default function SiteFooter({ t, lang, path = '/' }) {
+  const year = new Date().getFullYear();
+  return (
+    <footer className={s.footer}>
+      <div className={s.wrap}>
+        <div className={s.footerTop}>
+          <div className={s.footerBrand}>
+            <Link href="/" className={s.logo}><LogoMark className={s.logoMark} />ThirdIdea</Link>
+            <p className={s.footerTag}>{t('footer.tagline')}</p>
+          </div>
+          <div>
+            <p className={s.footerHead}>{t('footer.product')}</p>
+            <ul className={s.footerList}>
+              <li><Link href="/explore">{t('nav.explore')}</Link></li>
+              <li><Link href="/pricing">{t('nav.pricing')}</Link></li>
+              <li><Link href="/studio">{t('nav.openStudio')}</Link></li>
+              <li><span>{t('f.scheduler')}<span className={s.soon}>{t('soon')}</span></span></li>
+            </ul>
+          </div>
+          <div>
+            <p className={s.footerHead}>{t('footer.studios')}</p>
+            <ul className={s.footerList}>
+              <li><Link href="/studio/image">{t('st.image')}</Link></li>
+              <li><Link href="/studio/video">{t('st.video')}</Link></li>
+              <li><Link href="/studio/audio">{t('st.audio')}</Link></li>
+              <li><Link href="/studio/lipsync">{t('st.lipsync')}</Link></li>
+              <li><Link href="/studio/marketing">{t('st.marketing')}</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className={s.footerHead}>{t('footer.models')}</p>
+            <ul className={s.footerList}>
+              {POPULAR.map((name) => (
+                <li key={name}><Link href={`/explore?q=${encodeURIComponent(name)}`}>{name}</Link></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className={s.footerHead}>{t('footer.company')}</p>
+            <ul className={s.footerList}>
+              <li><Link href="/terms">{t('footer.terms')}</Link></li>
+              <li><Link href="/privacy">{t('footer.privacy')}</Link></li>
+              <li><Link href="/refund-policy">{t('footer.refund')}</Link></li>
+            </ul>
+          </div>
+        </div>
+
+        <nav className={s.footerLangs} aria-label={t('nav.language')}>
+          {LANGS.map((l) => (
+            <a key={l.code} lang={l.code} href={`/lang?l=${l.code}&next=${encodeURIComponent(path)}`}
+              aria-current={l.code === lang ? 'true' : undefined}>{l.name}</a>
+          ))}
+        </nav>
+
+        <div className={s.footerBottom}>
+          <span>© {year} ThirdIdea. {t('footer.rights')}</span>
+          <span>Wyoming, USA</span>
+        </div>
+      </div>
+    </footer>
+  );
+}

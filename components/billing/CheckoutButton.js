@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 // Starts Stripe Checkout for a plan or a top-up pack.
-export default function CheckoutButton({ kind, id, children, className = '' }) {
+export default function CheckoutButton({ kind, id, children, className = '', busyLabel = 'Opening checkout…', errorClassName = 'mt-2 text-xs text-red-400' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -32,9 +32,9 @@ export default function CheckoutButton({ kind, id, children, className = '' }) {
   return (
     <div>
       <button type="button" onClick={start} disabled={busy} className={className}>
-        {busy ? 'Opening checkout…' : children}
+        {busy ? busyLabel : children}
       </button>
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p className={errorClassName}>{error}</p>}
     </div>
   );
 }
