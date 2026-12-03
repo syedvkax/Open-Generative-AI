@@ -3,6 +3,8 @@ import { getStripe, userIdForCustomer } from '@/lib/billing/stripe';
 import { getTopup, planForStripePrice } from '@/lib/billing/plans';
 import { grantCredits } from '@/lib/credits';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { onCustomerPayment, onChargeReversed } from '@/lib/referrals';
+import { invoiceAmountUsd, sessionAmountUsd } from '@/lib/referrals/rules';
 
 // Stripe → us. Grants credits for paid invoices and top-ups, and keeps the
 // user's plan in sync. Each Stripe event is processed once (stripe_events).
@@ -74,7 +76,17 @@ async function handleEvent(event) {
       if (object.mode !== 'payment' || object.payment_status !== 'paid') return;
       const pack = getTopup(object.metadata?.item_id);
       const userId = object.metadata?.user_id || object.client_reference_id;
-      if (pack && userId) await grantCredits(userId, pack.credits, 'topup', object.id);
+      if (!pack || !userId) return;
+      // Referral first: it is safe to repeat, credit grants are not.
+      await onCustomerPayment({
+        userId,
+        paymentRef: object.id,
+        paymentIntent: typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id,
+        grossCents: object.amount_total,
+        amountUsd: sessionAmountUsd(object),
+        paidAt: new Date((object.created || Date.now() / 1000) * 1000),
+      });
+      await grantCredits(userId, pack.credits, 'topup', object.id);
       return;
     }
 
@@ -87,11 +99,32 @@ async function handleEvent(event) {
         console.warn('[billing] paid invoice with unknown plan or user', object.id);
         return;
       }
+      await onCustomerPayment({
+        userId,
+        paymentRef: object.id,
+        paymentIntent: typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id,
+        grossCents: object.amount_paid,
+        amountUsd: invoiceAmountUsd(object),
+        paidAt: new Date((object.status_transitions?.paid_at || object.created || Date.now() / 1000) * 1000),
+      });
       await grantCredits(userId, plan.monthlyCredits, 'subscription', object.id);
       await createAdminClient()
         .from('profiles')
         .update({ plan: plan.id, updated_at: new Date().toISOString() })
         .eq('id', userId);
+      return;
+    }
+
+    // Refunds and chargebacks reduce or cancel affiliate commission.
+    case 'charge.refunded':
+      await onChargeReversed({ charge: object, reversedCents: object.amount_refunded, ref: event.id });
+      return;
+
+    case 'charge.dispute.created': {
+      const chargeId = typeof object.charge === 'string' ? object.charge : object.charge?.id;
+      if (!chargeId) return;
+      const charge = await getStripe().charges.retrieve(chargeId);
+      await onChargeReversed({ charge, reversedCents: charge.amount, ref: event.id });
       return;
     }
 

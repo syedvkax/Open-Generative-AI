@@ -45,6 +45,7 @@ export default function SiteFooter({ t, lang, path = '/' }) {
           <div>
             <p className={s.footerHead}>{t('footer.company')}</p>
             <ul className={s.footerList}>
+              <li><Link href="/affiliate">{t('footer.affiliate')}</Link></li>
               <li><Link href="/terms">{t('footer.terms')}</Link></li>
               <li><Link href="/privacy">{t('footer.privacy')}</Link></li>
               <li><Link href="/refund-policy">{t('footer.refund')}</Link></li>

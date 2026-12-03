@@ -16,6 +16,8 @@ const REASONS = {
   generation_settle: 'Generation final price',
   generation_refund: 'Refund (failed generation)',
   admin: 'Adjustment',
+  referral_bonus: 'Referral bonus',
+  referral_reward: 'Friend invite reward',
 };
 
 export default async function AccountPage({ searchParams }) {
@@ -55,6 +57,11 @@ export default async function AccountPage({ searchParams }) {
             </div>
           </div>
         </div>
+
+        <Link href="/account/affiliate" className="block mb-10 rounded-xl border border-[#7c5cff]/40 bg-[#7c5cff]/10 p-6 hover:bg-[#7c5cff]/15 transition-colors">
+          <p className="font-bold">Invite friends and earn</p>
+          <p className="text-sm text-white/60 mt-1">Get 200 credits for every friend who pays, or join the affiliate program and earn 30% for 12 months.</p>
+        </Link>
 
         <p className="text-sm text-white/50 mb-2">Signed in as {user.email}</p>
         <form action="/auth/signout" method="post" className="mb-10">

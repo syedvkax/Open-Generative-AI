@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getLocaleFromPathname } from './lib/locales';
+import { REF_COOKIE, REF_COOKIE_DAYS, normalizeCode } from './lib/referrals/rules';
 
 // Pages that need a signed-in user. API routes check the session themselves
 // and answer 401, so they are not redirected here.
@@ -34,6 +35,22 @@ function addSecurityHeaders(response) {
     'Content-Security-Policy',
     `default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://muapi.ai https://*.muapi.ai ${supabase}; font-src 'self' data:;`
   );
+  return response;
+}
+
+// Referral links (?ref=code): remember the code for 60 days; the last link
+// clicked wins. It is attached to the account at sign-up.
+function rememberReferral(request, response) {
+  const refCode = normalizeCode(request.nextUrl.searchParams.get('ref'));
+  if (refCode) {
+    response.cookies.set(REF_COOKIE, refCode, {
+      path: '/',
+      maxAge: REF_COOKIE_DAYS * 24 * 60 * 60,
+      sameSite: 'lax',
+      httpOnly: true,
+      secure: request.nextUrl.protocol === 'https:',
+    });
+  }
   return response;
 }
 
@@ -71,10 +88,11 @@ export async function middleware(request) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
       loginUrl.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`;
-      return addSecurityHeaders(NextResponse.redirect(loginUrl));
+      return addSecurityHeaders(rememberReferral(request, NextResponse.redirect(loginUrl)));
     }
   }
 
+  rememberReferral(request, response);
   response.headers.set('x-locale', getLocaleFromPathname(pathname));
   return addSecurityHeaders(response);
 }

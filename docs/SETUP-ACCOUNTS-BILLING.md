@@ -39,6 +39,8 @@ and updates `package-lock.json` (commit it).
 
 1. Create a project at supabase.com (free tier is fine to start).
 2. **SQL Editor → New query**, paste `supabase/migrations/0001_accounts_credits.sql`, run it.
+   Then do the same with `supabase/migrations/0002_referrals_affiliates.sql` (referrals and affiliates).
+   Both files are safe to run again.
 3. **Authentication → URL Configuration:**
    - Site URL: `http://localhost:3000` (later your real domain)
    - Redirect URLs: add `http://localhost:3000/auth/callback` and `https://YOUR-DOMAIN/auth/callback`
@@ -56,7 +58,8 @@ and updates `package-lock.json` (commit it).
 3. **Developers → Webhooks → Add endpoint:**
    - URL: `https://YOUR-DOMAIN/api/billing/webhook`
    - Events: `checkout.session.completed`, `invoice.paid`,
-     `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+     `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
+     `charge.refunded`, `charge.dispute.created` (the last two cancel affiliate commission on refunds and chargebacks)
    - Copy the signing secret (`whsec_...`).
 4. For local testing, install the Stripe CLI and run
    `stripe listen --forward-to localhost:3000/api/billing/webhook`
@@ -102,11 +105,20 @@ Open http://localhost:3000 → you're sent to `/login` → sign in → studio sh
   held; set `OPENAI_API_KEY` to add OpenAI's free moderation check.
 - `/admin` shows users, subscribers, generations and model cost, and lets you
   give or take credits. Only emails in `ADMIN_EMAILS` can open it.
-- `/terms` and `/privacy` are drafts: fill in the company name and contact
+- Referrals and affiliates (rules in `lib/referrals/rules.js`):
+  - Every user has an invite link (`/?ref=code`). When an invited friend first pays,
+    the inviter gets 200 credits and the friend 100 bonus credits.
+  - Affiliates apply at `/account/affiliate`; approve them at `/admin/affiliates`.
+    They earn 30% of what their customers pay (before tax) for 12 months.
+    Each commission is held 30 days; refunds and chargebacks reduce or cancel it.
+  - Monthly payout: in `/admin/affiliates`, record the affiliate's tax form
+    (W-9 / W-8BEN), send the "Ready" amount in PayPal or Wise, then record the
+    payout with the transaction id. Minimum $50.
+- `/terms`, `/privacy`, `/refund-policy` and `/affiliate-terms` are drafts: fill in the company name and contact
   email and have a lawyer review them.
 
 ## Known follow-ups
 
 - Per-user separation for Workflows/Agents so they can be switched on.
 - Copy generated media to our own storage (R2) — results still live on MuAPI's CDN.
-- Arabic/other-language strings for the new pages (English only for now).
+- `/account`, `/login` and `/admin` are still English only; the public site and the affiliate pages are in all 20 languages.

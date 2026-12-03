@@ -30,13 +30,14 @@ export default async function AdminPage() {
   const db = createAdminClient();
   const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-  const [usersCount, newUsersCount, subs, generations, ledger, recentUsers] = await Promise.all([
+  const [usersCount, newUsersCount, subs, generations, ledger, recentUsers, pendingAffiliates] = await Promise.all([
     db.from('profiles').select('id', { count: 'exact', head: true }),
     db.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', since),
     db.from('subscriptions').select('plan, status'),
     db.from('generations').select('endpoint, status, charged_credits, cost_usd, created_at').gte('created_at', since).limit(10000),
     db.from('credit_ledger').select('delta, reason').gte('created_at', since).limit(20000),
     db.from('profiles').select('email, plan, credits, created_at').order('created_at', { ascending: false }).limit(20),
+    db.from('affiliates').select('user_id', { count: 'exact', head: true }).eq('status', 'pending'),
   ]);
 
   const activeSubs = (subs.data || []).filter((s) => ['active', 'trialing'].includes(s.status));
@@ -74,6 +75,11 @@ export default async function AdminPage() {
           <h1 className="text-3xl font-bold">Admin</h1>
           <p className="text-sm text-white/50">Last {DAYS} days unless noted. Revenue figures live in your Stripe dashboard.</p>
         </div>
+
+        <a href="/admin/affiliates" className="block rounded-xl border border-[#7c5cff]/40 bg-[#7c5cff]/10 p-5 hover:bg-[#7c5cff]/15">
+          <p className="font-bold">Affiliates and referrals</p>
+          <p className="text-sm text-white/60">{num(pendingAffiliates.count)} applications waiting · approve affiliates, record tax forms and payouts</p>
+        </a>
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Users (all time)" value={num(usersCount.count)} note={`${num(newUsersCount.count)} new in ${DAYS} days`} />
