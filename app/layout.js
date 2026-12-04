@@ -2,7 +2,7 @@ import './globals.css';
 import { Inter, Sora } from "next/font/google";
 import { headers } from 'next/headers';
 import { getLocaleConfig } from '@/lib/locales';
-import { SITE_URL, SITE_NAME } from '@/lib/site';
+import { SITE_URL, CANONICAL_URL, SITE_NAME } from '@/lib/site';
 
 const inter = Inter({
   variable: "--font-inter",
@@ -26,7 +26,7 @@ export const metadata = {
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
-    url: SITE_URL,
+    url: CANONICAL_URL,
     title: 'ThirdIdea: one studio for every AI model',
     description: DESCRIPTION,
   },

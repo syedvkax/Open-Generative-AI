@@ -1,7 +1,8 @@
+import { CANONICAL_URL } from '@/lib/site';
 import Link from 'next/link';
 import LegalPage, { Section } from '@/components/legal/LegalPage';
 
-export const metadata = { title: 'Refund Policy', alternates: { canonical: '/refund-policy' } };
+export const metadata = { title: 'Refund Policy', alternates: { canonical: `${CANONICAL_URL}/refund-policy` } };
 
 // Replace [CONTACT EMAIL] before launch.
 const SECTIONS = [

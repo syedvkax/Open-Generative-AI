@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/lib/site';
+import { CANONICAL_URL as SITE_URL } from '@/lib/site';
 import { ALL_LANGS, localizedPath } from '@/lib/i18n/routing';
 import { getLiveCatalog } from '@/lib/catalog';
 

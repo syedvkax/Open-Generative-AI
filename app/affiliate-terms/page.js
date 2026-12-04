@@ -1,7 +1,8 @@
+import { CANONICAL_URL } from '@/lib/site';
 import Link from 'next/link';
 import LegalPage, { Section } from '@/components/legal/LegalPage';
 
-export const metadata = { title: 'Affiliate Program Terms', alternates: { canonical: '/affiliate-terms' } };
+export const metadata = { title: 'Affiliate Program Terms', alternates: { canonical: `${CANONICAL_URL}/affiliate-terms` } };
 
 // Replace [COMPANY LEGAL NAME] and [CONTACT EMAIL] before launch.
 const SECTIONS = [

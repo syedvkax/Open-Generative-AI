@@ -6,7 +6,7 @@ import { getCovers } from '@/lib/covers';
 import { localizedMetadata } from '@/lib/i18n/seo';
 import JsonLd from '@/components/site/JsonLd';
 import { breadcrumbLd } from '@/lib/structuredData';
-import { SITE_URL } from '@/lib/site';
+import { CANONICAL_URL as SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 export function generateMetadata() {

@@ -9,7 +9,7 @@ import { getCovers } from '@/lib/covers';
 import { getSiteI18n } from '@/lib/i18n/server';
 import { alternatesFor } from '@/lib/i18n/seo';
 import { breadcrumbLd, faqLd } from '@/lib/structuredData';
-import { SITE_URL } from '@/lib/site';
+import { CANONICAL_URL as SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 

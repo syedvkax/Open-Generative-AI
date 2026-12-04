@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { SITE_URL, isPublicHost } from '@/lib/site';
+import { CANONICAL_URL as SITE_URL, isPublicHost } from '@/lib/site';
 
 // Search engines may only index the real domain. Previews and the
 // *.vercel.app address are blocked so they don't compete with it.
