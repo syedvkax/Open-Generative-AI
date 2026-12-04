@@ -7,7 +7,7 @@ import JsonLd from '@/components/site/JsonLd';
 import { getLiveCatalog, CATEGORIES } from '@/lib/catalog';
 import { getCovers } from '@/lib/covers';
 import { getSiteI18n } from '@/lib/i18n/server';
-import { alternatesFor } from '@/lib/i18n/seo';
+import { alternatesFor, DEFAULT_OG_IMAGE } from '@/lib/i18n/seo';
 import { breadcrumbLd, faqLd } from '@/lib/structuredData';
 import { CANONICAL_URL as SITE_URL } from '@/lib/site';
 
@@ -40,8 +40,9 @@ export async function generateMetadata({ params }) {
       title,
       description,
       url: `${SITE_URL}${alternatesFor(`/models/${model.slug}`, lang).canonical.replace(SITE_URL, '')}`,
-      ...(cover?.kind === 'image' ? { images: [{ url: cover.url, alt: model.name }] } : {}),
+      images: [cover?.kind === 'image' ? { url: cover.url, alt: model.name } : DEFAULT_OG_IMAGE],
     },
+    twitter: { card: 'summary_large_image', title, description, images: [cover?.kind === 'image' ? cover.url : DEFAULT_OG_IMAGE.url] },
   };
 }
 
