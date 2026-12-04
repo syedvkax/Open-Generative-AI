@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import LegalPage, { Section } from '@/components/legal/LegalPage';
 
-export const metadata = { title: 'Privacy Policy — ThirdIdea' };
+export const metadata = { title: 'Privacy Policy', alternates: { canonical: '/privacy' } };
 
 // Replace [COMPANY LEGAL NAME] and [CONTACT EMAIL] before launch.
 const SECTIONS = [

@@ -3,7 +3,16 @@ import s from './site.module.css';
 import Icon, { LogoMark } from './Icons';
 import { LANGS, langInfo } from '@/lib/i18n/site';
 
-function Ticker({ t }) {
+function Ticker({ t, announcement }) {
+  // An admin announcement replaces the default messages.
+  if (announcement) {
+    const row = [0, 1, 2, 3].map((i) => (
+      <span className={s.tickerItem} key={i} aria-hidden={i > 0 || undefined}>
+        <span className={s.tickerDot} />{announcement}
+      </span>
+    ));
+    return <div className={s.ticker}><div className={s.tickerTrack}>{row}{row}</div></div>;
+  }
   const items = ['promo.1', 'promo.2', 'promo.3'];
   // Rendered twice so the loop is seamless.
   const row = [...items, ...items].map((key, i) => (
@@ -43,20 +52,20 @@ export function LanguageMenu({ lang, path, t }) {
   );
 }
 
-export default function SiteHeader({ t, lang, path = '/', user }) {
+export default function SiteHeader({ t, lang, path = '/', user, lp = (x) => x, announcement }) {
   return (
     <>
-      <Ticker t={t} />
+      <Ticker t={t} announcement={announcement} />
       <header className={s.header}>
         <div className={`${s.wrap} ${s.headerInner}`}>
-          <Link href="/" className={s.logo} aria-label="ThirdIdea">
+          <Link href={lp('/')} className={s.logo} aria-label="ThirdIdea">
             <LogoMark className={s.logoMark} />
             ThirdIdea
           </Link>
           <nav className={s.nav} aria-label="Main">
-            <Link href="/explore" className={s.navLink}>{t('nav.explore')}</Link>
-            <Link href="/#studios" className={s.navLink}>{t('nav.studios')}</Link>
-            <Link href="/pricing" className={s.navLink}>{t('nav.pricing')}</Link>
+            <Link href={lp('/explore')} className={s.navLink}>{t('nav.explore')}</Link>
+            <Link href={`${lp('/')}#studios`} className={s.navLink}>{t('nav.studios')}</Link>
+            <Link href={lp('/pricing')} className={s.navLink}>{t('nav.pricing')}</Link>
           </nav>
           <div className={s.headerEnd}>
             <LanguageMenu lang={lang} path={path} t={t} />

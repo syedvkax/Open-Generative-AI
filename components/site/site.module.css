@@ -439,3 +439,24 @@
   .formRow, .twoCol { grid-template-columns: 1fr; }
   .keyGrid { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- Real covers ---------- */
+.coverMedia { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+.modelCard:hover .coverMedia, .studioCard:hover .coverMedia { transform: scale(1.05); }
+.newBadge { position: absolute; top: 10px; inset-inline-end: 10px; padding: 3px 9px; border-radius: 999px; background: var(--grad); font-size: 11.5px; font-weight: 700; color: #fff; }
+.studioArt .coverMedia { opacity: 1; }
+
+/* ---------- Model pages ---------- */
+.crumbs { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--dim); margin-bottom: 22px; }
+.crumbs a { color: var(--muted); }
+.crumbs a:hover { color: var(--text); }
+.modelHero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+.modelHeroMedia { position: relative; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; border: 1px solid var(--line2); background: #0b0d1a; box-shadow: 0 40px 80px -40px rgba(124,92,255,.5); }
+.modelHeroMedia svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.modelHeroMeta { color: #b9a8ff; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; font-size: 15px; margin: 4px 0 0; }
+.facts dt { color: var(--dim); }
+.facts dd { margin: 0; color: #d4d7ea; }
+.howList { margin: 4px 0 0; padding-inline-start: 20px; display: grid; gap: 10px; color: var(--muted); font-size: 15px; }
+.howList strong { color: var(--text); }
+@media (max-width: 860px) { .modelHero { grid-template-columns: 1fr; } }

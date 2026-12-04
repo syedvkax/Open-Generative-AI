@@ -1,15 +1,21 @@
 import s from '@/components/site/site.module.css';
 import SiteShell from '@/components/site/SiteShell';
+import { localizedMetadata } from '@/lib/i18n/seo';
+import JsonLd from '@/components/site/JsonLd';
+import { faqLd, softwareLd } from '@/lib/structuredData';
 import PricingPlans from '@/components/site/PricingPlans';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Pricing — ThirdIdea' };
+export function generateMetadata() {
+  return localizedMetadata({ path: '/pricing', titleKey: 'meta.pricing.t', descKey: 'meta.pricing.d' });
+}
 
 export default function PricingPage() {
   return (
     <SiteShell path="/pricing">
       {({ t, lang }) => (
         <>
+          <JsonLd data={[softwareLd(t('meta.pricing.d')), faqLd([1, 2, 3, 4].map((n) => [t(`faq.q${n}`), t(`faq.a${n}`)]))]} />
           <section className={s.pageHero}>
             <div className={s.wrap} style={{ textAlign: 'center' }}>
               <h1 className={s.h2}>{t('pricing.title')}</h1>

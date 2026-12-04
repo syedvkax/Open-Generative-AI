@@ -1,10 +1,11 @@
-import { notFound, redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/supabase/server';
+import Link from 'next/link';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { isAdmin } from '@/lib/admin';
+import { requireAdminPage } from '@/lib/admin';
+import { getSettings } from '@/lib/settings';
+import AdminShell, { rolesFor } from '@/components/admin/AdminShell';
 import AdjustCreditsForm from './AdjustCreditsForm';
 
-export const metadata = { title: 'Admin — ThirdIdea' };
+export const metadata = { title: 'Admin' };
 export const dynamic = 'force-dynamic';
 
 const DAYS = 30;
@@ -23,9 +24,8 @@ const usd = (n) => `$${Number(n || 0).toFixed(2)}`;
 const num = (n) => Number(n || 0).toLocaleString();
 
 export default async function AdminPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login?next=/admin');
-  if (!isAdmin(user)) notFound();
+  const { role, mfaOn } = await requireAdminPage(rolesFor('/admin'), '/admin');
+  const settings = await getSettings();
 
   const db = createAdminClient();
   const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000).toISOString();
@@ -69,17 +69,20 @@ export default async function AdminPage() {
     .slice(0, 10);
 
   return (
-    <main className="min-h-screen bg-[#050505] text-white px-6 py-12">
-      <div className="max-w-6xl mx-auto space-y-10">
-        <div>
-          <h1 className="text-3xl font-bold">Admin</h1>
-          <p className="text-sm text-white/50">Last {DAYS} days unless noted. Revenue figures live in your Stripe dashboard.</p>
-        </div>
-
-        <a href="/admin/affiliates" className="block rounded-xl border border-[#7c5cff]/40 bg-[#7c5cff]/10 p-5 hover:bg-[#7c5cff]/15">
-          <p className="font-bold">Affiliates and referrals</p>
-          <p className="text-sm text-white/60">{num(pendingAffiliates.count)} applications waiting · approve affiliates, record tax forms and payouts</p>
-        </a>
+    <AdminShell role={role} mfaOn={mfaOn} active="/admin" title="Overview" subtitle={`Last ${DAYS} days unless noted. Full revenue and margin are under Money.`}>
+        {(settings.maintenance || settings.signups_open === false) && (
+          <p className="rounded-md border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+            {settings.maintenance ? 'Maintenance mode is ON: generations are paused. ' : ''}
+            {settings.signups_open === false ? 'New sign-ups are paused. ' : ''}
+            <Link href="/admin/settings" className="underline">Change in Site settings</Link>
+          </p>
+        )}
+        {pendingAffiliates.count > 0 && (
+          <Link href="/admin/affiliates" className="block rounded-xl border border-[#7c5cff]/40 bg-[#7c5cff]/10 p-5 hover:bg-[#7c5cff]/15">
+            <p className="font-bold">{num(pendingAffiliates.count)} affiliate application{pendingAffiliates.count === 1 ? '' : 's'} waiting</p>
+            <p className="text-sm text-white/60">Review them in Affiliates.</p>
+          </Link>
+        )}
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Users (all time)" value={num(usersCount.count)} note={`${num(newUsersCount.count)} new in ${DAYS} days`} />
@@ -125,7 +128,7 @@ export default async function AdminPage() {
               <tbody>
                 {(recentUsers.data || []).map((row) => (
                   <tr key={row.email} className="border-t border-white/5">
-                    <td className="py-2 break-all">{row.email}</td>
+                    <td className="py-2 break-all"><Link href={`/admin/users?q=${encodeURIComponent(row.email || '')}`} className="hover:underline">{row.email}</Link></td>
                     <td className="py-2 capitalize">{row.plan}</td>
                     <td className="py-2 text-right">{num(row.credits)}</td>
                   </tr>
@@ -134,7 +137,6 @@ export default async function AdminPage() {
             </table>
           </div>
         </section>
-      </div>
-    </main>
+    </AdminShell>
   );
 }

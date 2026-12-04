@@ -3,13 +3,13 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import s from '@/components/site/site.module.css';
 import SiteShell from '@/components/site/SiteShell';
+import { getSettings } from '@/lib/settings';
 import { getCurrentUser } from '@/lib/supabase/server';
 import { getOrCreateFriendCode, getFriendStats, getAffiliateDashboard } from '@/lib/referrals';
-import { FRIEND_REFERRER_CREDITS, NEW_CUSTOMER_BONUS_CREDITS } from '@/lib/referrals/rules';
 import { CopyLink, ApplyForm, PayoutForm } from './forms';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Referrals and affiliate program — ThirdIdea' };
+export const metadata = { title: 'Referrals and affiliate program' };
 
 async function siteOrigin() {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
@@ -49,6 +49,8 @@ export default async function AffiliateAccountPage() {
     getAffiliateDashboard(user.id),
   ]);
   const affiliate = dash.affiliate;
+  const settings = await getSettings();
+  const invite = { you: settings.friend_referrer_credits, them: settings.new_customer_bonus_credits };
 
   return (
     <SiteShell path="/account/affiliate">
@@ -72,7 +74,7 @@ export default async function AffiliateAccountPage() {
 
               <div className={s.panel} id="invite">
                 <h2 className={s.panelTitle}>{t('acc.friend.title')}</h2>
-                <p className={s.panelSub}>{t('acc.friend.sub', { you: FRIEND_REFERRER_CREDITS, them: NEW_CUSTOMER_BONUS_CREDITS })}</p>
+                <p className={s.panelSub}>{t('acc.friend.sub', { you: invite.you, them: invite.them })}</p>
                 <CopyLink url={`${origin}/?ref=${friendCode}`} copyLabel={t('acc.copy')} copiedLabel={t('acc.copied')} label="invite" />
                 <div className={s.miniStats}>
                   <div className={s.miniStat}><strong>{friendStats.joined}</strong><span>{t('acc.friend.joined')}</span></div>

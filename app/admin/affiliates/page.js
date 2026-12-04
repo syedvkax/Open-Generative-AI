@@ -1,12 +1,10 @@
-import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { isAdmin } from '@/lib/admin';
+import { requireAdminPage } from '@/lib/admin';
+import AdminShell, { rolesFor } from '@/components/admin/AdminShell';
 import { summarizeCommissions, MIN_PAYOUT_USD } from '@/lib/referrals/rules';
 import { setAffiliateStatus, setTaxForm, recordPayout } from './actions';
 
-export const metadata = { title: 'Affiliates — Admin — ThirdIdea' };
+export const metadata = { title: 'Affiliates (admin)' };
 export const dynamic = 'force-dynamic';
 
 const usd = (n) => `$${Number(n || 0).toFixed(2)}`;
@@ -24,9 +22,7 @@ function StatusButton({ userId, status, label, className }) {
 }
 
 export default async function AdminAffiliatesPage({ searchParams }) {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login?next=/admin/affiliates');
-  if (!isAdmin(user)) notFound();
+  const { role, mfaOn } = await requireAdminPage(rolesFor('/admin/affiliates'), '/admin/affiliates');
 
   const params = (await searchParams) || {};
   const db = createAdminClient();
@@ -62,15 +58,8 @@ export default async function AdminAffiliatesPage({ searchParams }) {
   }, { pending: 0, available: 0, paid: 0 });
 
   return (
-    <main className="min-h-screen bg-[#050505] text-white px-6 py-12">
-      <div className="max-w-6xl mx-auto space-y-10">
-        <div>
-          <Link href="/admin" className="text-sm text-white/60 hover:text-white">← Admin</Link>
-          <h1 className="text-3xl font-bold mt-3">Affiliates and referrals</h1>
-          <p className="text-sm text-white/50">Pay affiliates in PayPal or Wise first, then record the payout here with the transaction id.</p>
-        </div>
-
-        {params.msg && <p className="rounded-md border border-[#22d3ee]/30 bg-[#22d3ee]/10 px-4 py-3 text-sm">{params.msg}</p>}
+    <AdminShell role={role} mfaOn={mfaOn} active="/admin/affiliates" title="Affiliates and referrals"
+      subtitle="Pay affiliates in PayPal or Wise first, then record the payout here with the transaction id." message={params.msg}>
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
@@ -188,7 +177,6 @@ export default async function AdminAffiliatesPage({ searchParams }) {
             </table>
           )}
         </section>
-      </div>
-    </main>
+    </AdminShell>
   );
 }

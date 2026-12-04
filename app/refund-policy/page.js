@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import LegalPage, { Section } from '@/components/legal/LegalPage';
 
-export const metadata = { title: 'Refund Policy — ThirdIdea' };
+export const metadata = { title: 'Refund Policy', alternates: { canonical: '/refund-policy' } };
 
 // Replace [CONTACT EMAIL] before launch.
 const SECTIONS = [

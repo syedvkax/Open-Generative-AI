@@ -5,21 +5,21 @@ import { LANGS } from '@/lib/i18n/site';
 
 const POPULAR = ['Nano Banana', 'Veo 3', 'Kling', 'Seedance', 'Midjourney', 'Sora 2', 'FLUX'];
 
-export default function SiteFooter({ t, lang, path = '/' }) {
+export default function SiteFooter({ t, lang, path = '/', lp = (x) => x, popular }) {
   const year = new Date().getFullYear();
   return (
     <footer className={s.footer}>
       <div className={s.wrap}>
         <div className={s.footerTop}>
           <div className={s.footerBrand}>
-            <Link href="/" className={s.logo}><LogoMark className={s.logoMark} />ThirdIdea</Link>
+            <Link href={lp('/')} className={s.logo}><LogoMark className={s.logoMark} />ThirdIdea</Link>
             <p className={s.footerTag}>{t('footer.tagline')}</p>
           </div>
           <div>
             <p className={s.footerHead}>{t('footer.product')}</p>
             <ul className={s.footerList}>
-              <li><Link href="/explore">{t('nav.explore')}</Link></li>
-              <li><Link href="/pricing">{t('nav.pricing')}</Link></li>
+              <li><Link href={lp('/explore')}>{t('nav.explore')}</Link></li>
+              <li><Link href={lp('/pricing')}>{t('nav.pricing')}</Link></li>
               <li><Link href="/studio">{t('nav.openStudio')}</Link></li>
               <li><span>{t('f.scheduler')}<span className={s.soon}>{t('soon')}</span></span></li>
             </ul>
@@ -37,15 +37,15 @@ export default function SiteFooter({ t, lang, path = '/' }) {
           <div>
             <p className={s.footerHead}>{t('footer.models')}</p>
             <ul className={s.footerList}>
-              {POPULAR.map((name) => (
-                <li key={name}><Link href={`/explore?q=${encodeURIComponent(name)}`}>{name}</Link></li>
+              {(popular || POPULAR.map((name) => ({ name, href: `/explore?q=${encodeURIComponent(name)}` }))).map((item) => (
+                <li key={item.name}><Link href={lp(item.href)}>{item.name}</Link></li>
               ))}
             </ul>
           </div>
           <div>
             <p className={s.footerHead}>{t('footer.company')}</p>
             <ul className={s.footerList}>
-              <li><Link href="/affiliate">{t('footer.affiliate')}</Link></li>
+              <li><Link href={lp('/affiliate')}>{t('footer.affiliate')}</Link></li>
               <li><Link href="/terms">{t('footer.terms')}</Link></li>
               <li><Link href="/privacy">{t('footer.privacy')}</Link></li>
               <li><Link href="/refund-policy">{t('footer.refund')}</Link></li>

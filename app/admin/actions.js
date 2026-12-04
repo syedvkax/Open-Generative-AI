@@ -1,16 +1,19 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getCurrentUser } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { adjustCredits } from '@/lib/credits';
-import { isAdmin } from '@/lib/admin';
+import { requireAdminAction, logAdmin } from '@/lib/admin';
 
 // Give (or with a negative number, take back) credits for a user, e.g. as
 // a goodwill refund. Every change is recorded in the credit history.
 export async function adjustUserCredits(_previous, formData) {
-  const admin = await getCurrentUser();
-  if (!isAdmin(admin)) return { ok: false, message: 'Not allowed.' };
+  let admin;
+  try {
+    ({ user: admin } = await requireAdminAction(['owner', 'support', 'finance']));
+  } catch {
+    return { ok: false, message: 'Not allowed.' };
+  }
 
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const amount = Number.parseInt(String(formData.get('amount') || ''), 10);
@@ -26,6 +29,7 @@ export async function adjustUserCredits(_previous, formData) {
   if (!profile) return { ok: false, message: `No account found for ${email}.` };
 
   const balance = await adjustCredits(profile.id, amount, 'admin', `by:${admin.email}`);
+  await logAdmin(admin.email, 'credits.adjust', email, { amount, balance });
   revalidatePath('/admin');
   return { ok: true, message: `Done. ${email} now has ${balance} credits.` };
 }

@@ -905,7 +905,7 @@ export default function StandaloneShell({ locale = 'en' }) {
                         >
                           {category.tabIds.map((tabId) => {
                             const tab = TABS.find((item) => item.id === tabId);
-                            if (!tab) return null;
+                            if (!tab || account?.disabledStudios?.includes(tab.id)) return null;
                             const isActive = activeTab === tab.id;
 
                             return (

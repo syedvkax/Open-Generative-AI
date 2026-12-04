@@ -3,13 +3,22 @@ import s from '@/components/site/site.module.css';
 import SiteShell from '@/components/site/SiteShell';
 import HeroNetwork from '@/components/site/HeroNetwork';
 import ModelCard from '@/components/site/ModelCard';
-import ModelArt from '@/components/site/ModelArt';
 import PricingPlans from '@/components/site/PricingPlans';
 import Icon from '@/components/site/Icons';
-import { getCatalog, getFeaturedModels, CATEGORIES, HERO_NAMES } from '@/lib/catalog';
+import { getLiveCatalog, getLiveFeatured, CATEGORIES, HERO_NAMES } from '@/lib/catalog';
+import { getCovers } from '@/lib/covers';
+import { CoverMedia } from '@/components/site/ModelCard';
+import JsonLd from '@/components/site/JsonLd';
+import { organizationLd, websiteLd, softwareLd, faqLd } from '@/lib/structuredData';
+import { localizedMetadata } from '@/lib/i18n/seo';
+import { getSettings } from '@/lib/settings';
 import { LANGS } from '@/lib/i18n/site';
 
 export const dynamic = 'force-dynamic';
+
+export function generateMetadata() {
+  return localizedMetadata({ path: '/', titleKey: 'meta.home.t', descKey: 'meta.home.d', absolute: true });
+}
 
 const STUDIOS = [
   { id: 'image', key: 'st.image', icon: 'image', art: 'text-to-image', cats: ['text-to-image', 'image-editing'] },
@@ -33,17 +42,24 @@ function roundedTotal(n) {
   return n >= 100 ? `${Math.floor(n / 50) * 50}+` : String(n);
 }
 
-export default function HomePage() {
-  const catalog = getCatalog();
-  const featured = getFeaturedModels(12);
+export default async function HomePage() {
+  const [catalog, featured, covers, settings] = await Promise.all([getLiveCatalog(), getLiveFeatured(12), getCovers(), getSettings()]);
+  const hidden = new Set(settings.disabled_studios || []);
+  const studios = STUDIOS.filter((st) => !hidden.has(st.id));
   const labs = catalog.providers.filter((p) => p !== 'ThirdIdea');
   const catLabel = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.key]));
 
   return (
     <SiteShell path="/">
-      {({ t, lang }) => (
+      {({ t, lang, lp }) => (
         <>
-          <HeroNetwork t={t} imageNames={HERO_NAMES.image} videoNames={HERO_NAMES.video} />
+          <JsonLd data={[
+            organizationLd(),
+            websiteLd(),
+            softwareLd(t('meta.home.d')),
+            faqLd([1, 2, 3, 4].map((n) => [t(`faq.q${n}`), t(`faq.a${n}`)])),
+          ]} />
+          <HeroNetwork t={t} imageNames={HERO_NAMES.image} videoNames={HERO_NAMES.video} lp={lp} />
 
           <section className={s.labs}>
             <p className={s.labsTitle}>{t('labs.title')}</p>
@@ -60,7 +76,7 @@ export default function HomePage() {
             <div className={s.wrap}>
               <div className={s.stats}>
                 <div className={s.stat}><div className={s.statNum}>{roundedTotal(catalog.total)}</div><div className={s.statLabel}>{t('stats.models')}</div></div>
-                <div className={s.stat}><div className={s.statNum}>{STUDIOS.length}</div><div className={s.statLabel}>{t('stats.studios')}</div></div>
+                <div className={s.stat}><div className={s.statNum}>{studios.length}</div><div className={s.statLabel}>{t('stats.studios')}</div></div>
                 <div className={s.stat}><div className={s.statNum}>{LANGS.length}</div><div className={s.statLabel}>{t('stats.languages')}</div></div>
                 <div className={s.stat}><div className={s.statNum}>100%</div><div className={s.statLabel}>{t('stats.refund')}</div></div>
               </div>
@@ -74,22 +90,22 @@ export default function HomePage() {
                 <p className={s.lead}>{t('explore.sub')}</p>
               </div>
               <div className={s.catRow}>
-                <Link href="/explore" className={`${s.catChip} ${s.catChipActive}`}>
+                <Link href={lp('/explore')} className={`${s.catChip} ${s.catChipActive}`}>
                   {t('explore.all')}<span className={s.catCount}>{catalog.total}</span>
                 </Link>
                 {CATEGORIES.map((c) => (
-                  <Link key={c.id} href={`/explore?cat=${c.id}`} className={s.catChip}>
+                  <Link key={c.id} href={lp(`/explore?cat=${c.id}`)} className={s.catChip}>
                     {t(c.key)}<span className={s.catCount}>{catalog.counts[c.id]}</span>
                   </Link>
                 ))}
               </div>
               <div className={s.modelGrid}>
                 {featured.map((m) => (
-                  <ModelCard key={`${m.category}-${m.id}`} model={m} categoryLabel={t(catLabel[m.category])} openLabel={t('explore.try')} />
+                  <ModelCard key={`${m.category}-${m.id}`} model={m} categoryLabel={t(catLabel[m.category])} openLabel={t('explore.try')} cover={covers[`model:${m.id}`]} href={lp(`/models/${m.slug}`)} newLabel={t('badge.new')} />
                 ))}
               </div>
               <div className={s.centerRow}>
-                <Link href="/explore" className={`${s.btn} ${s.btnGhost} ${s.btnLg}`}>{t('explore.viewAll')}</Link>
+                <Link href={lp('/explore')} className={`${s.btn} ${s.btnGhost} ${s.btnLg}`}>{t('explore.viewAll')}</Link>
               </div>
             </div>
           </section>
@@ -103,11 +119,11 @@ export default function HomePage() {
                 <p className={s.lead}>{t('studios.sub')}</p>
               </div>
               <div className={s.studioGrid}>
-                {STUDIOS.map((st) => {
+                {studios.map((st) => {
                   const count = st.cats.reduce((sum, c) => sum + (catalog.counts[c] || 0), 0);
                   return (
                     <Link key={st.id} href={`/studio/${st.id}`} className={s.studioCard}>
-                      <div className={s.studioArt}><ModelArt name={`studio-${st.id}`} category={st.art} seedExtra="studio" /></div>
+                      <div className={s.studioArt}><CoverMedia cover={covers[`studio:${st.id}`]} name={t(st.key)} category={st.art} seedExtra="studio" /></div>
                       <span className={s.studioIcon}><Icon name={st.icon} size={20} /></span>
                       <span className={s.studioName}>{t(st.key)}</span>
                       {count > 0 && <span className={s.studioMeta}>{count} {t('stats.models')}</span>}
@@ -162,7 +178,7 @@ export default function HomePage() {
               </div>
               <PricingPlans t={t} lang={lang} />
               <div className={s.centerRow}>
-                <Link href="/pricing" className={`${s.btn} ${s.btnGhost}`}>{t('pricing.compare')}</Link>
+                <Link href={lp('/pricing')} className={`${s.btn} ${s.btnGhost}`}>{t('pricing.compare')}</Link>
               </div>
             </div>
           </section>

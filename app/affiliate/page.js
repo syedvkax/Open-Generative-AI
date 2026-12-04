@@ -1,17 +1,19 @@
 import Link from 'next/link';
 import s from '@/components/site/site.module.css';
 import SiteShell from '@/components/site/SiteShell';
+import { getSettings } from '@/lib/settings';
+import { localizedMetadata } from '@/lib/i18n/seo';
+import JsonLd from '@/components/site/JsonLd';
+import { faqLd } from '@/lib/structuredData';
 import {
   AFFILIATE_RATE, AFFILIATE_MONTHS, REF_COOKIE_DAYS, MIN_PAYOUT_USD,
-  FRIEND_REFERRER_CREDITS, NEW_CUSTOMER_BONUS_CREDITS,
 } from '@/lib/referrals/rules';
 import { getPlan } from '@/lib/billing/plans';
 
 export const dynamic = 'force-dynamic';
-export const metadata = {
-  title: 'Affiliate program: earn 30% for 12 months — ThirdIdea',
-  description: 'Share ThirdIdea and earn 30% of what your customers pay for their first 12 months. Monthly payouts by PayPal or Wise.',
-};
+export function generateMetadata() {
+  return localizedMetadata({ path: '/affiliate', titleKey: 'meta.affiliate.t', descKey: 'meta.affiliate.d' });
+}
 
 function money(n, lang) {
   try {
@@ -21,7 +23,9 @@ function money(n, lang) {
   }
 }
 
-export default function AffiliatePage() {
+export default async function AffiliatePage() {
+  const settings = await getSettings();
+  const invite = { you: settings.friend_referrer_credits, them: settings.new_customer_bonus_credits };
   const creator = getPlan('creator');
   const example = 10 * (creator?.priceUsd || 29) * AFFILIATE_MONTHS * AFFILIATE_RATE;
 
@@ -29,6 +33,7 @@ export default function AffiliatePage() {
     <SiteShell path="/affiliate">
       {({ t, lang }) => (
         <>
+          <JsonLd data={faqLd([1, 2, 3].map((n) => [t(`aff.faq.q${n}`), t(`aff.faq.a${n}`)]))} />
           <section className={s.pageHero} style={{ paddingBottom: 24 }}>
             <div className={s.wrap} style={{ textAlign: 'center' }}>
               <h1 className={s.h2}>{t('aff.hero.title')}</h1>
@@ -80,7 +85,7 @@ export default function AffiliatePage() {
               <div className={s.cta} style={{ padding: '52px 28px' }}>
                 <h2 className={s.ctaTitle} style={{ fontSize: 'clamp(26px, 3vw, 36px)' }}>{t('aff.friend.title')}</h2>
                 <p className={s.lead} style={{ maxWidth: 620, margin: '0 auto 24px' }}>
-                  {t('aff.friend.text', { you: FRIEND_REFERRER_CREDITS, them: NEW_CUSTOMER_BONUS_CREDITS })}
+                  {t('aff.friend.text', { you: invite.you, them: invite.them })}
                 </p>
                 <Link href="/account/affiliate#invite" className={`${s.btn} ${s.btnPrimary} ${s.btnLg}`}>{t('aff.hero.cta2')}</Link>
               </div>

@@ -5,6 +5,7 @@ import { grantCredits } from '@/lib/credits';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { onCustomerPayment, onChargeReversed } from '@/lib/referrals';
 import { invoiceAmountUsd, sessionAmountUsd } from '@/lib/referrals/rules';
+import { recordPayment, recordRefund } from '@/lib/payments';
 
 // Stripe → us. Grants credits for paid invoices and top-ups, and keeps the
 // user's plan in sync. Each Stripe event is processed once (stripe_events).
@@ -87,6 +88,11 @@ async function handleEvent(event) {
         paidAt: new Date((object.created || Date.now() / 1000) * 1000),
       });
       await grantCredits(userId, pack.credits, 'topup', object.id);
+      await recordPayment({
+        id: object.id, userId, kind: 'topup', item: pack.id,
+        grossCents: object.amount_total, amountUsd: sessionAmountUsd(object),
+        paymentIntent: typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id,
+      });
       return;
     }
 
@@ -108,6 +114,11 @@ async function handleEvent(event) {
         paidAt: new Date((object.status_transitions?.paid_at || object.created || Date.now() / 1000) * 1000),
       });
       await grantCredits(userId, plan.monthlyCredits, 'subscription', object.id);
+      await recordPayment({
+        id: object.id, userId, kind: 'subscription', item: plan.id,
+        grossCents: object.amount_paid, amountUsd: invoiceAmountUsd(object),
+        paymentIntent: typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id,
+      });
       await createAdminClient()
         .from('profiles')
         .update({ plan: plan.id, updated_at: new Date().toISOString() })
@@ -118,6 +129,7 @@ async function handleEvent(event) {
     // Refunds and chargebacks reduce or cancel affiliate commission.
     case 'charge.refunded':
       await onChargeReversed({ charge: object, reversedCents: object.amount_refunded, ref: event.id });
+      await recordRefund(object, object.amount_refunded);
       return;
 
     case 'charge.dispute.created': {

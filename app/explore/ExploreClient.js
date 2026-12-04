@@ -11,7 +11,7 @@ function fill(text, vars) {
   return text.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 }
 
-export default function ExploreClient({ models, counts, categoryIds, labels, initialCat, initialQuery }) {
+export default function ExploreClient({ models, counts, categoryIds, labels, initialCat, initialQuery, covers = {}, modelBase = '/models/' }) {
   const [cat, setCat] = useState(initialCat);
   const [query, setQuery] = useState(initialQuery);
   const [limit, setLimit] = useState(PAGE);
@@ -81,7 +81,7 @@ export default function ExploreClient({ models, counts, categoryIds, labels, ini
         ) : (
           <div className={s.modelGrid}>
             {shown.map((m) => (
-              <ModelCard key={`${m.category}-${m.id}`} model={m} categoryLabel={labels.cats[m.category]} openLabel={labels.open} />
+              <ModelCard key={`${m.category}-${m.id}`} model={m} categoryLabel={labels.cats[m.category]} openLabel={labels.open} cover={covers[`model:${m.id}`]} href={`${modelBase}${m.slug}`} newLabel={labels.isNew} />
             ))}
           </div>
         )}

@@ -1,7 +1,7 @@
 import StandaloneShell from '@/components/StandaloneShell';
 
 export const metadata = {
-  title: 'Studio — ThirdIdea',
+  title: 'Studio',
 };
 
 export default function StudioPage() {

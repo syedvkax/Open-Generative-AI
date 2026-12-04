@@ -26,16 +26,16 @@ function wirePath(i, n, side) {
   return `M${x0} ${y} C ${x0 - 80} ${y}, ${x1 + 70} ${endY}, ${x1} ${endY}`;
 }
 
-function Chip({ name, hue }) {
+function Chip({ name, hue, lp }) {
   return (
-    <Link href={`/explore?q=${encodeURIComponent(name)}`} className={s.chip}>
+    <Link href={lp(`/explore?q=${encodeURIComponent(name)}`)} className={s.chip}>
       <span className={s.chipIcon} style={{ background: `radial-gradient(circle at 30% 30%, hsl(${hue} 90% 72%), hsl(${hue + 30} 80% 45%))` }} />
       {name}
     </Link>
   );
 }
 
-export default function HeroNetwork({ t, imageNames, videoNames }) {
+export default function HeroNetwork({ t, imageNames, videoNames, lp = (x) => x }) {
   const left = imageNames;
   const right = videoNames;
   const wires = [
@@ -68,10 +68,10 @@ export default function HeroNetwork({ t, imageNames, videoNames }) {
         </svg>
 
         <div className={`${s.chips} ${s.chipsLeft}`}>
-          {left.map((name, i) => <Chip key={name} name={name} hue={chipHue(i, 'left')} />)}
+          {left.map((name, i) => <Chip key={name} name={name} hue={chipHue(i, 'left')} lp={lp} />)}
         </div>
         <div className={`${s.chips} ${s.chipsRight}`}>
-          {right.map((name, i) => <Chip key={name} name={name} hue={chipHue(i, 'right')} />)}
+          {right.map((name, i) => <Chip key={name} name={name} hue={chipHue(i, 'right')} lp={lp} />)}
         </div>
 
         <div className={s.heroCenter}>
@@ -83,7 +83,7 @@ export default function HeroNetwork({ t, imageNames, videoNames }) {
           <p className={s.heroSub}>{t('hero.sub')}</p>
           <div className={s.heroCtas}>
             <Link href="/login" className={`${s.btn} ${s.btnPrimary} ${s.btnLg}`}>{t('hero.cta')}</Link>
-            <Link href="/explore" className={`${s.btn} ${s.btnGhost} ${s.btnLg}`}>{t('hero.cta2')}</Link>
+            <Link href={lp('/explore')} className={`${s.btn} ${s.btnGhost} ${s.btnLg}`}>{t('hero.cta2')}</Link>
           </div>
           <p className={s.heroNote}>{t('hero.note')}</p>
 
