@@ -6,8 +6,10 @@ import { isPublicHost } from './lib/site';
 import { splitLangPath, isLocalizablePath, localizedPath, preferredLang, isBot, ALL_LANGS } from './lib/i18n/routing';
 
 // Pages that need a signed-in user. API routes check the session themselves
-// and answer 401, so they are not redirected here.
-const PROTECTED_PREFIXES = ['/studio', '/zh/studio', '/account', '/admin', '/agents', '/workflow', '/assistant', '/zh/assistant'];
+// and answer 401, so they are not redirected here. /admin is left out on
+// purpose: its pages answer "not found" to anyone who isn't a signed-in
+// admin, so the admin area is never advertised through the sign-in page.
+const PROTECTED_PREFIXES = ['/studio', '/zh/studio', '/account', '/agents', '/workflow', '/assistant', '/zh/assistant'];
 
 function isProtectedPage(pathname) {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
